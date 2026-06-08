@@ -1,0 +1,6 @@
+[package]
+name = "cmidi-conservation"
+version = "0.1.0"
+edition = "2021"
+description = "Conservation law enforcement through harmonic tension — hear your budget violations as wrong notes"
+license = "MIT"
