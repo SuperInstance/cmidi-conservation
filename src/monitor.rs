@@ -165,7 +165,12 @@ impl MonitoringStream {
     /// ```
     pub fn new(threshold: f64) -> Self {
         Self {
-            threshold: threshold.clamp(0.0, 1.0),
+            // NaN would never alert, so it counts as the strictest threshold.
+            threshold: if threshold.is_nan() {
+                1.0
+            } else {
+                threshold.clamp(0.0, 1.0)
+            },
             history: Vec::new(),
             current_alert: None,
         }

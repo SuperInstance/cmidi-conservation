@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 use crate::chord::{chord_quality_from_health, dissonance_of_pitches, ChordQuality};
-use crate::voice::ConservationVoice;
+use crate::voice::{relative, ConservationVoice};
 
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
@@ -106,9 +106,16 @@ impl FleetSymphony {
     ///
     /// Computed as `1.0 − (fleet_error / total_budget)`, clamped to [0, 1].
     pub fn health(&self) -> f64 {
-        // Normalise error by total budget; guard against zero budget.
-        let err = self.fleet_error() / self.total_budget.max(0.01);
-        1.0 - err.min(1.0)
+        // Each agent's own error counts, so that one agent over its budget and
+        // another under it do not cancel. `f64::max` would drop a NaN.
+        let own: f64 = self.voices.iter().map(|v| v.error()).sum();
+        let fleet = self.fleet_error();
+        let error = if own.is_nan() || fleet.is_nan() {
+            f64::NAN
+        } else {
+            own.max(fleet)
+        };
+        1.0 - relative(error, self.total_budget)
     }
 
     /// Is the whole fleet healthy?
@@ -159,7 +166,11 @@ impl FleetSymphony {
     ///
     /// Delegates to [`chord_quality_from_health`].
     pub fn chord_quality(&self) -> ChordQuality {
-        chord_quality_from_health(self.health())
+        match chord_quality_from_health(self.health()) {
+            // "Balanced" is said only when every budget holds.
+            ChordQuality::Major if !self.is_healthy() => ChordQuality::Minor,
+            quality => quality,
+        }
     }
 
     /// All pitches as a chord (one MIDI note per agent).
@@ -242,15 +253,17 @@ impl FleetSymphony {
         out.push((self.health() * 127.0).round().clamp(0.0, 127.0) as u8);
         out.push(self.chord_quality() as u8);
         out.push((self.dissonance() * 127.0).round().clamp(0.0, 127.0) as u8);
-        let uc = self.unhealthy_count() as u16;
+        // The counts have two bytes; only that many voices are written.
+        let shown = self.voices.len().min(usize::from(u16::MAX));
+        let uc = self.unhealthy_count().min(shown) as u16;
         out.push((uc >> 8) as u8);
         out.push((uc & 0xFF) as u8);
-        let vc = self.voices.len() as u16;
+        let vc = shown as u16;
         out.push((vc >> 8) as u8);
         out.push((vc & 0xFF) as u8);
 
         // ── Per-voice data (3 bytes each) ──
-        for v in &self.voices {
+        for v in &self.voices[..shown] {
             out.push(v.pitch());
             out.push(v.velocity());
             out.push(v.tension_cc());

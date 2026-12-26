@@ -127,6 +127,11 @@
 // Module declarations
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/// Compiles the README example.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
+
 pub mod chord;
 pub mod monitor;
 pub mod report;
