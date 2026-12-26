@@ -18,6 +18,20 @@ use serde::{Deserialize, Serialize};
 // ConservationVoice
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/// `error` as a share of `budget`, at most 1. No error is 0; an error against an
+/// empty or impossible budget, or a number that cannot be compared, is 1.
+pub(crate) fn relative(error: f64, budget: f64) -> f64 {
+    if error == 0.0 {
+        return 0.0;
+    }
+    let share = error / budget.abs();
+    if share.is_nan() {
+        1.0
+    } else {
+        share.min(1.0)
+    }
+}
+
 /// A fleet agent's budget state mapped to musical parameters.
 ///
 /// Each voice corresponds to one agent in the fleet. The agent has two
@@ -122,10 +136,18 @@ impl ConservationVoice {
     ///
     /// Returns `0.0` when budget is near zero to avoid division by zero.
     pub fn utilization(&self) -> f64 {
+        let spent = self.gamma + self.eta;
         if self.budget.abs() < 1e-12 {
-            return 0.0;
+            // Nothing to spend: on budget only if nothing is spent.
+            return if spent.abs() < 1e-12 {
+                1.0
+            } else if spent > 0.0 {
+                f64::INFINITY
+            } else {
+                f64::NAN
+            };
         }
-        (self.gamma + self.eta) / self.budget
+        spent / self.budget
     }
 
     /// Check whether this agent is healthy within `tolerance`.
@@ -166,12 +188,12 @@ impl ConservationVoice {
     /// assert!(overspent.pitch() > 60);  // sharp
     /// ```
     pub fn pitch(&self) -> u8 {
-        // deviation from 1.0: positive = overspending, negative = underspending
         let deviation = self.utilization() - 1.0;
-        // 10% deviation = 1 semitone; round to nearest semitone
-        let semitones = (deviation * 10.0).round() as i8;
-        // C4 (MIDI 60) is the root; offset by semitones, clamp to MIDI range
-        (60i8 + semitones).clamp(0, 127) as u8
+        // NaN, from impossible input, sounds as the highest note.
+        if deviation.is_nan() {
+            return 127;
+        }
+        (60.0 + (deviation * 10.0).round()).clamp(0.0, 127.0) as u8
     }
 
     /// Map total load to MIDI velocity (loudness).
@@ -189,9 +211,11 @@ impl ConservationVoice {
     /// assert!(heavy.velocity() > light.velocity());
     /// ```
     pub fn velocity(&self) -> u8 {
-        // Clamp total load to [0.0, 1.0] so it maps cleanly to [0, 127].
-        // Agents exceeding 100% load still produce max velocity (127).
-        ((self.gamma + self.eta).clamp(0.0, 1.0) * 127.0) as u8
+        let spent = self.gamma + self.eta;
+        if spent.is_nan() {
+            return 127;
+        }
+        (spent.clamp(0.0, 1.0) * 127.0) as u8
     }
 
     /// Map conservation error to a MIDI tension CC value (controller #102).
@@ -209,9 +233,6 @@ impl ConservationVoice {
     /// assert!(balanced.tension_cc() < overspent.tension_cc());
     /// ```
     pub fn tension_cc(&self) -> u8 {
-        // Normalise error relative to budget size.
-        // A budget of zero is guarded against by using max(0.01).
-        let normalized = (self.error() / self.budget.max(0.01)).min(1.0);
-        (normalized * 127.0) as u8
+        (relative(self.error(), self.budget) * 127.0) as u8
     }
 }

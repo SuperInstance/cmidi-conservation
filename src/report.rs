@@ -13,6 +13,28 @@ use crate::symphony::FleetSymphony;
 // Report
 // ═══════════════════════════════════════════════════════════════════════════════
 
+fn json_string(text: &str) -> String {
+    let mut out = String::from("\"");
+    for c in text.chars() {
+        match c {
+            '"' | '\\' => out.extend(['\\', c]),
+            c if c < ' ' => out.push_str(&format!("\\u{:04x}", u32::from(c))),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// JSON has no NaN or infinity; they are written as `null`.
+fn json_number(value: f64, places: usize) -> String {
+    if value.is_finite() {
+        format!("{value:.places$}")
+    } else {
+        "null".to_string()
+    }
+}
+
 /// Multi-format health report for a fleet symphony.
 ///
 /// Constructed from a [`FleetSymphony`] reference and rendered into text,
@@ -97,30 +119,30 @@ impl<'a> Report<'a> {
             .iter()
             .map(|v| {
                 format!(
-                    "    {{\"id\": \"{}\", \"healthy\": {}, \"pitch\": {}, \
-                     \"velocity\": {}, \"tension\": {}, \"error\": {:.6}}}",
-                    v.agent_id,
+                    "    {{\"id\": {}, \"healthy\": {}, \"pitch\": {}, \
+                     \"velocity\": {}, \"tension\": {}, \"error\": {}}}",
+                    json_string(&v.agent_id),
                     v.is_healthy(s.tolerance),
                     v.pitch(),
                     v.velocity(),
                     v.tension_cc(),
-                    v.error()
+                    json_number(v.error(), 6)
                 )
             })
             .collect();
 
         format!(
             "{{\n  \
-             \"health\": {:.4},\n  \
+             \"health\": {},\n  \
              \"chord_quality\": \"{}\",\n  \
-             \"dissonance\": {:.4},\n  \
+             \"dissonance\": {},\n  \
              \"healthy\": {},\n  \
-             \"unhealthy\": {}/{}\n  \
+             \"unhealthy\": \"{}/{}\",\n  \
              \"agents\": [\n{}\n  ]\n\
              }}",
-            health,
+            json_number(health, 4),
             quality,
-            diss,
+            json_number(diss, 4),
             s.is_healthy(),
             unhealthy_count,
             total,
@@ -181,7 +203,7 @@ impl<'a> Report<'a> {
             for v in &s.voices {
                 md.push_str(&format!(
                     "| {} | {:.3} | {:.3} | {:.3} | {:.4} | {} | {} | {} | {} |\n",
-                    v.agent_id,
+                    v.agent_id.replace('|', "\\|").replace(['\r', '\n'], " "),
                     v.gamma,
                     v.eta,
                     v.budget,
@@ -189,7 +211,11 @@ impl<'a> Report<'a> {
                     v.pitch(),
                     v.velocity(),
                     v.tension_cc(),
-                    if v.is_healthy(s.tolerance) { "✅" } else { "❌" },
+                    if v.is_healthy(s.tolerance) {
+                        "✅"
+                    } else {
+                        "❌"
+                    },
                 ));
             }
         }

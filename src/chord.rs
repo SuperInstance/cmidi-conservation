@@ -120,14 +120,14 @@ pub fn dissonance_of_pitches(pitches: &[u8]) -> f64 {
             // Values based on Hutchinson & Knopoff (1978) roughness curves,
             // simplified to a single float per interval class.
             let d = match interval {
-                0 => 0.0,           // unison — perfect consonance
-                1 | 11 => 1.0,      // minor 2nd / major 7th — maximum roughness
-                2 | 10 => 0.6,      // major 2nd / minor 7th
-                3 | 9 => 0.3,       // minor 3rd / major 6th
-                4 | 8 => 0.2,       // major 3rd / minor 6th
-                5 | 7 => 0.1,       // perfect 4th / perfect 5th — near-consonant
-                6 => 0.9,           // tritone — the "devil's interval"
-                _ => 0.5,           // fallback (unreachable for mod-12)
+                0 => 0.0,      // unison — perfect consonance
+                1 | 11 => 1.0, // minor 2nd / major 7th — maximum roughness
+                2 | 10 => 0.6, // major 2nd / minor 7th
+                3 | 9 => 0.3,  // minor 3rd / major 6th
+                4 | 8 => 0.2,  // major 3rd / minor 6th
+                5 | 7 => 0.1,  // perfect 4th / perfect 5th — near-consonant
+                6 => 0.9,      // tritone — the "devil's interval"
+                _ => 0.5,      // fallback (unreachable for mod-12)
             };
 
             total_diss += d;

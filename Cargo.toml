@@ -1,13 +1,14 @@
 [package]
 rust-version = "1.70"
 name = "cmidi-conservation"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
-description = "Conservation law enforcement through harmonic tension — hear your budget violations as wrong notes"
+description = "Budget monitoring through harmonic tension — hear your budget violations as wrong notes"
 license = "MIT"
 repository = "https://github.com/SuperInstance/cmidi-conservation"
 documentation = "https://docs.rs/cmidi-conservation"
 readme = "README.md"
+exclude = [".github/"]
 keywords = ["midi", "conservation", "monitoring", "fleet", "music"]
 categories = ["data-structures", "multimedia::audio", "visualization"]
 

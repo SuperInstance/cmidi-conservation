@@ -127,6 +127,11 @@
 // Module declarations
 // ═══════════════════════════════════════════════════════════════════════════════
 
+/// Compiles the README example.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
+
 pub mod chord;
 pub mod monitor;
 pub mod report;
@@ -185,11 +190,7 @@ mod tests {
     #[test]
     fn test_pitch_overspent() {
         let v = overspent_voice("a", 0); // utilization = 1.8 → +8 semitones
-        assert!(
-            v.pitch() > 65,
-            "Overspent should be sharp: {}",
-            v.pitch()
-        );
+        assert!(v.pitch() > 65, "Overspent should be sharp: {}", v.pitch());
     }
 
     #[test]
@@ -285,8 +286,7 @@ mod tests {
 
     #[test]
     fn test_report_format() {
-        let fleet =
-            FleetSymphony::new(vec![balanced_voice("a", 0)], 0.5, 0.01);
+        let fleet = FleetSymphony::new(vec![balanced_voice("a", 0)], 0.5, 0.01);
         let r = fleet.report();
         assert!(r.contains("Fleet Health"));
         assert!(r.contains("Major"));
@@ -325,13 +325,7 @@ mod tests {
             .map(|i| {
                 let gamma = 0.25 + (i as f64 * 0.01);
                 let eta = 0.25 - (i as f64 * 0.01);
-                ConservationVoice::new(
-                    &format!("agent-{}", i),
-                    i as u8 % 16,
-                    gamma,
-                    eta,
-                    0.5,
-                )
+                ConservationVoice::new(&format!("agent-{}", i), i as u8 % 16, gamma, eta, 0.5)
             })
             .collect();
         let fleet = FleetSymphony::new(voices, 10.0, 0.01);
