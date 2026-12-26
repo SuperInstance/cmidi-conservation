@@ -69,11 +69,7 @@ impl FleetSymphony {
     ///     ConservationVoice::new("w-1", 1, 0.2, 0.3, 0.5),
     /// ], 1.0, 0.05);
     /// ```
-    pub fn new(
-        voices: Vec<ConservationVoice>,
-        total_budget: f64,
-        tolerance: f64,
-    ) -> Self {
+    pub fn new(voices: Vec<ConservationVoice>, total_budget: f64, tolerance: f64) -> Self {
         Self {
             voices,
             total_budget,

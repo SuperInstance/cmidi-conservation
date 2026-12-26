@@ -189,7 +189,11 @@ impl<'a> Report<'a> {
                     v.pitch(),
                     v.velocity(),
                     v.tension_cc(),
-                    if v.is_healthy(s.tolerance) { "✅" } else { "❌" },
+                    if v.is_healthy(s.tolerance) {
+                        "✅"
+                    } else {
+                        "❌"
+                    },
                 ));
             }
         }
